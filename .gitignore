@@ -1,0 +1,10 @@
+dist/
+*.dll
+*.exe
+*.asi
+*.pdb
+*.log
+bin/
+obj/
+.env
+*.sav

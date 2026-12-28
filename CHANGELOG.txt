@@ -1,0 +1,9 @@
+Version 1.3.3
+
+Reduced background processing near Pay 'n' Spray shops to help address reports of microstuttering.
+
+- Removed redundant vehicle scans when approaching or leaving a shop. The mod still checks that the garage is empty before taking control or handing it back to the game.
+- Reduced how often diagnostic checks run near shops and while menus are open. Menu controls still respond at the same rate.
+- Reused workshop light positions and streamlined garage lookups. Lighting brightness and range are unchanged.
+
+To update, replace PayNSprayOverhaul.net.dll and keep your existing INI. No new settings are required.
