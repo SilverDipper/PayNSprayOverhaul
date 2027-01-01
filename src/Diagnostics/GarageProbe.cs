@@ -29,14 +29,13 @@ namespace PayNSprayOverhaul {
             string folder = Path.Combine(Game.InstallFolder, "scripts");
             settings = ModSettings.Load(Path.Combine(folder, "PayNSprayOverhaul.ini"));
             log = new DebugLogger(Path.Combine(folder, "GarageProbe.log"));
-            // World lights belong to the game script phase, not the separate D3D/UI draw callback.
+            // Submit native HUD and work lights every script frame.
             Interval = 0;
             drawScriptFrame=DrawScriptFrame;pollScriptFrame=PollScriptFrame;
             Tick += OnTick;
             KeyDown += OnDebugKey;
-            PerFrameDrawing += OnDrawing;
 
-            log.Write("Started v1.3.3; compatibility=structure-v1; enabled=" + settings.Enabled + "; debugActions="+settings.EnableDebugActions + "; automaticApproach="+settings.EnableAutomaticApproach+"; serviceSessions="+settings.EnableServiceSessions+"; pollMs=" + settings.PollMilliseconds + "; SDK=" + typeof(Script).Assembly.FullName);
+            log.Write("Started v1.4; compatibility=structure-v1; enabled=" + settings.Enabled + "; debugActions="+settings.EnableDebugActions + "; automaticApproach="+settings.EnableAutomaticApproach+"; serviceSessions="+settings.EnableServiceSessions+"; pollMs=" + settings.PollMilliseconds + "; SDK=" + typeof(Script).Assembly.FullName);
         }
 
         private void Change(string name, object value) {
@@ -49,6 +48,7 @@ namespace PayNSprayOverhaul {
 
         private void OnTick(object sender, EventArgs e) {
             framePump.Tick(Environment.TickCount,settings.PollMilliseconds,drawScriptFrame,pollScriptFrame);
+            DrawHud();
         }
         private void DrawScriptFrame(){
             if(startup.Opened && experiment!=null && settings.Enabled && !failed && experiment.HasWorkLights && !Game.Paused)experiment.DrawWorkLights();
@@ -72,7 +72,7 @@ namespace PayNSprayOverhaul {
                     if(!startup.Observe(now,ready))return;
                     log.Write("STARTUP ready: initial delay and 3s continuous gameplay passed; initializing garage control");
                 }
-                if(experiment!=null){experiment.Tick();experiment.PollController();}
+                if(experiment!=null){experiment.Tick();experiment.PollController(drawingFailed);}
                 if (!settings.Enabled || failed) return;
                 // Keep the passive observer at 4 Hz or less even beside a shop.
                 // Service, input, signal and lights have already run at their usual cadence.
@@ -131,11 +131,13 @@ namespace PayNSprayOverhaul {
             }
         }
 
-        private void OnDrawing(object sender,GTA.GraphicsEventArgs e) {
-            // Do not query a game native from a renderer callback before script/world readiness.
+        private void DrawHud() {
             if(drawingFailed || !startup.Opened || experiment==null || !experiment.HasOverlay)return;
-            if(Game.Paused)return;
-            try {experiment.Draw(e.Graphics);}catch(Exception ex){drawingFailed=true;log.Write("PAINT drawing disabled: "+ex.Message);}
+            try {
+                if(Game.Paused || !InputFocus.HasFocus())return;
+                var size=Game.Resolution;
+                if(size.Width>0 && size.Height>0)experiment.Draw(new WorkshopCanvas(size));
+            }catch(Exception ex){drawingFailed=true;log.Write("PAINT drawing disabled: "+ex.Message);}
         }
         private void OnDebugKey(object sender,GTA.KeyEventArgs e) {
             if(experiment==null)return;

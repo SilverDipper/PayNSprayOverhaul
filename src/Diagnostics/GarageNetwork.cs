@@ -92,8 +92,8 @@ namespace PayNSprayOverhaul {
                 workLights.Draw(episode.Episode,p.X,p.Y,p.Z,drawLight);
             }catch(Exception ex){workLightsFailed=true;workLights.Clear();log.Write("WORKLIGHT drawing disabled: "+ex.Message);}
         }
-        public void PollController(){foreach(var garage in garages)garage.PollController();}
-        public void Draw(GTA.Graphics graphics){foreach(var garage in garages)if(garage.HasOverlay)garage.Draw(graphics);}
+        public void PollController(bool drawingFailed){foreach(var garage in garages)garage.PollController(drawingFailed);}
+        public void Draw(WorkshopCanvas graphics){foreach(var garage in garages)if(garage.HasOverlay)garage.Draw(graphics);}
         public void Key(GTA.KeyEventArgs e) {
             if(e.Control && e.Shift && e.Key==System.Windows.Forms.Keys.F9){foreach(var garage in garages)garage.Key(e);return;}
             Type3Experiment target=garages.Find(g=>g.HasSession);

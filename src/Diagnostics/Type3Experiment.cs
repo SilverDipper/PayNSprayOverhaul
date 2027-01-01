@@ -305,16 +305,18 @@ namespace PayNSprayOverhaul {
         }
         public bool HasSession {get{return (visit!=null && (visit.Active || (visit.Paint!=null && visit.Paint.Active))) || (visitBackend!=null && (visitBackend.OwnsControls || visitBackend.OwnsCamera || visitBackend.OwnsFade || visitBackend.Effects.OwnsSound));}}
         public float DistanceTo(Vector3 position){return position.DistanceTo(anchor);}
-        public void Draw(GTA.Graphics graphics) {
+        public void Draw(WorkshopCanvas graphics) {
             if(visit!=null && visit.State==ServiceSessionState.Ready)ServiceMenu.Draw(graphics,visit,settings.ShowControlHints);
             if(visit!=null && visit.State==ServiceSessionState.PaintSelection)ResprayMenu.Draw(graphics,visit.Paint,palette,settings.ShowControlHints);
             if(!HasMenu && DateTime.UtcNow<noticeUntil)ShopStyle.DrawNotice(graphics,notice);
         }
         public bool HasMenu {get{return visit!=null && (visit.State==ServiceSessionState.Ready || visit.State==ServiceSessionState.PaintSelection);}}
         public bool HasOverlay {get{return HasMenu || DateTime.UtcNow<noticeUntil;}}
-        public void PollController() {
+        public void PollController(bool drawingFailed) {
             if(!serviceMode || !HasMenu || Game.Paused || !InputFocus.HasFocus()){ResetMenuInput();return;}
             try {
+                // Never accept a purchase when the native menu could not be drawn.
+                if(drawingFailed){ResetMenuInput();visit.Abort();return;}
                 DateTime now=DateTime.UtcNow;bool repeat=visit.State==ServiceSessionState.PaintSelection;
                 MenuButtons keys=MenuButtons.None;
                 if(Game.isKeyPressed(Keys.Up))keys|=MenuButtons.Up;
