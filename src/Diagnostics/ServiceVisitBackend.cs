@@ -188,6 +188,8 @@ namespace PayNSprayOverhaul {
         public void StartCamera(){if(!Safe || !Inside)throw new InvalidOperationException("Unsafe camera target");camera.Start();}
         public void StartExitCamera(){if(!Safe || !Inside)throw new InvalidOperationException("Unsafe exit camera target");camera.ShowExit();}
         public void StopCamera(){camera.Stop();}
+        public bool CameraRestorePending {get{return camera.RestorePending;}}
+        public void UpdateExitCamera(Vector3 position){camera.UpdateExit(position,ownership);}
         public void OpenDoor(){open();}
         public void Report(string message){if(settings.ShowDebugMessages)Game.DisplayText(message,7000);Log(message);}
         public void Log(string message){logger.Write("["+site.Id+"] "+message);}

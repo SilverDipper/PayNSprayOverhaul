@@ -74,7 +74,9 @@ namespace PayNSprayOverhaul {
             if(backend.Money<Price){Status="Insufficient funds";return false;}
             return true;
         }
+        public bool LastPurchaseSucceeded {get;private set;}
         public string Purchase() {
+            LastPurchaseSucceeded=false;
             if(!CanConfirm())return Status;
             int cash=backend.Money,wanted=backend.Wanted;
             bool free=backend.FreeRespray;int price=free?0:(IsCustom?CustomPrice:FactoryPrice);
@@ -92,6 +94,7 @@ namespace PayNSprayOverhaul {
             }
             if(!charged){backend.RememberPaint(committed.Colors,false);return Status="Payment conflict - no charge";}
             committed=next;
+            LastPurchaseSucceeded=true;
             bool freeConsumptionFailed=false;
             if(free){try{backend.ConsumeFreeRespray();}catch(Exception ex){uncertain=true;freeConsumptionFailed=true;backend.Log("PAINT free entitlement consumption unconfirmed; subsequent purchases blocked: "+ex.Message);}}
             backend.RememberPaint(committed.Colors,false);

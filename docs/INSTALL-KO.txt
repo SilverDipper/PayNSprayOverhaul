@@ -1,7 +1,7 @@
 Pay 'n' Spray Overhaul 1.4
 
 설치/업데이트
-게임을 종료하세요. 새 설치는 ZIP의 scripts 폴더를 GTAIV.exe 옆으로 병합합니다. 업데이트는 scripts/PayNSprayOverhaul.net.dll만 교체하고 기존 INI는 유지하세요. 새 설정 키는 없습니다. scripts/plugins에 이전 PayNSprayOverhaul.net.dll 또는 GarageProbe.net.dll이 중복으로 남지 않게 하세요. 다른 모드는 유지합니다.
+게임을 종료하세요. 새 설치는 ZIP의 scripts 폴더를 GTAIV.exe 옆으로 병합합니다. 업데이트는 scripts/PayNSprayOverhaul.net.dll만 교체하고 기존 INI는 유지하세요. 기존 INI에서도 메뉴 효과음과 도색 연무는 기본으로 켜집니다. 끄려면 [Presentation]에 EnableUISounds=false 또는 EnableResprayParticles=false를 추가하세요. scripts/plugins에 이전 PayNSprayOverhaul.net.dll 또는 GarageProbe.net.dll이 중복으로 남지 않게 하세요. 다른 모드는 유지합니다.
 
 제거 및 이전 세이브
 1.3.1부터 1.4까지의 버전으로 저장한 세이브는 게임 종료 후 본 DLL을 제거하면 됩니다. 모드 INI와 GarageProbe.* 복구 기록도 게임 종료 후 정리할 수 있습니다. 기록 파일만으로 모드가 실행되지는 않습니다. 다른 모드가 사용하는 공용 로더는 유지하세요.

@@ -34,6 +34,7 @@ namespace PayNSprayOverhaul {
         private readonly PaintPalette palette;
         private readonly string folder;
         private ServiceSession visit;
+        private readonly ResprayMist mist=new ResprayMist();
         private ServiceVisitBackend visitBackend;
         private readonly XInputReader controller=new XInputReader();
         private readonly ControllerEdges controllerEdges=new ControllerEdges();
@@ -148,7 +149,7 @@ namespace PayNSprayOverhaul {
             if(!e.Control || !e.Shift)return;
             if(e.Key!=Keys.F6 && e.Key!=Keys.F7 && e.Key!=Keys.F8 && e.Key!=Keys.F9)return;
             try {
-                if(e.Key==Keys.F9){approach.BlockUntilAway();if(visit!=null && visit.Active)visit.Abort();session.Release();session.Tick(DateTime.UtcNow,false,serviceMode);return;}
+                if(e.Key==Keys.F9){mist.Stop(log.Write);approach.BlockUntilAway();if(visit!=null && visit.Active)visit.Abort();session.Release();session.Tick(DateTime.UtcNow,false,serviceMode);return;}
                 if(e.Key==Keys.F7){if(visit!=null && visit.Active)visit.RequestExit();else session.Open();return;}
                 if(e.Key==Keys.F8){if(serviceMode){Report("Service mode: R Repair, Backspace Exit.");return;}if(session.Close(DateTime.UtcNow))approach.MarkDoorHandled();else Report("Close refused: no open owned manual garage.");return;}
                 if(automatic){Report("Automatic mode: approach slowly from outside. F9 cancels.");return;}
@@ -163,6 +164,7 @@ namespace PayNSprayOverhaul {
         }
         public void Tick() {
             if(Game.Paused)return;
+            if(mist.Active)mist.Tick(DateTime.UtcNow,KeepMist,log.Write);
             if((!session.Owned && !automatic) || DateTime.UtcNow<nextTick)return;
             nextTick=DateTime.UtcNow.AddMilliseconds(automatic ? 100 : 250);
             try {
@@ -172,7 +174,14 @@ namespace PayNSprayOverhaul {
                     if(confirmation.HasValue && visit.Paint!=null && visit.Paint.CompleteWantedCheck(confirmation.Value==WantedClearStatus.Clear) && HasMenu)
                         visitBackend.Report(visit.Paint.Status);
                     bool visitWasActive=visit.Active;
+                    var before=visit.State;
+                    bool wasFadingIn=visit.PaintFadingIn;
                     visit.Tick(DateTime.UtcNow);
+                    // Give the stock smoke time to develop as the picture returns.
+                    if(!wasFadingIn && visit.PaintFadingIn && settings.EnableResprayParticles)
+                        mist.Start(testCar,site.Bounds.Floor,visit.Paint.Selected.Colors[0],palette,DateTime.UtcNow,log.Write);
+                    PlayServiceResult(before);
+                    if(mist.Active && !KeepMist)mist.Stop(log.Write);
                     if(!visit.Active) {
                         if(visitBackend.OwnsFade || visitBackend.Effects.OwnsSound)visitBackend.Effects.Cancel();
                         try {if(visit.Paint!=null && visit.Paint.Active)visit.Paint.Cancel();}
@@ -188,6 +197,7 @@ namespace PayNSprayOverhaul {
                 if(wasOwned && !session.Owned){GarageSaveGuard.Clear(Id);log.Write("TYPE3 after session: "+CarState());}
                 if(automatic)AutomaticTick();
             } catch(Exception ex){
+                if(mist.Active)mist.Stop(log.Write);
                 if(visit!=null){try{visit.Abort();}catch(Exception cleanup){log.Write("SESSION cleanup pending: "+cleanup.Message);}}
                 approach.BlockUntilAway();
                 session.Release();
@@ -201,6 +211,8 @@ namespace PayNSprayOverhaul {
             Ped ped=player.Character;
             bool exists=ped!=null && ped.Exists();
             Vehicle car=exists && ped.isInVehicle() ? ped.CurrentVehicle : null;
+            if(session.Owned && exists && visitBackend!=null && visitBackend.CameraRestorePending)
+                visitBackend.UpdateExitCamera(car!=null && car.Exists()?car.Position:ped.Position);
             // No cross-tick cache. A same-episode load can bring back a saved type3 at any distance.
             if(stock && exists){
                 float distance=ped.Position.DistanceTo(anchor);
@@ -310,6 +322,7 @@ namespace PayNSprayOverhaul {
             if(visit!=null && visit.State==ServiceSessionState.PaintSelection)ResprayMenu.Draw(graphics,visit.Paint,palette,settings.ShowControlHints);
             if(!HasMenu && DateTime.UtcNow<noticeUntil)ShopStyle.DrawNotice(graphics,notice);
         }
+        private bool KeepMist {get{return visit!=null && (visit.PaintFadingIn || (HasMenu && !visit.ServiceInterrupted));}}
         public bool HasMenu {get{return visit!=null && (visit.State==ServiceSessionState.Ready || visit.State==ServiceSessionState.PaintSelection);}}
         public bool HasOverlay {get{return HasMenu || DateTime.UtcNow<noticeUntil;}}
         public void PollController(bool drawingFailed) {
@@ -337,19 +350,57 @@ namespace PayNSprayOverhaul {
             }catch(Exception ex){ResetMenuInput();log.Write("SESSION input error: "+ex);visit.Abort();}
         }
         private void ResetMenuInput(){keyboardEdges.Reset();controllerEdges.Reset();controllerIndex=-1;}
+        private void PlayServiceResult(ServiceSessionState before) {
+            if(before==ServiceSessionState.RepairProcessing && visit.State==ServiceSessionState.Ready)
+                MenuSound.Play(settings,!visit.ServiceInterrupted && visit.RepairCompleted?MenuSound.Select:MenuSound.Error);
+            else if(before==ServiceSessionState.PaintProcessing && visit.State==ServiceSessionState.PaintSelection)
+            {
+                bool revealed=visit.PaintRevealed(before);
+                MenuSound.Play(settings,revealed?MenuSound.Select:MenuSound.Error);
+            }
+        }
         private void DispatchMenu(MenuButtons buttons,DateTime now) {
-                // B wins over A to prevent a simultaneous cancel/confirm from buying anything.
-                if((buttons&MenuButtons.Back)!=0){visit.Back();return;}
-                if((buttons&MenuButtons.Accept)!=0){if(visit.State==ServiceSessionState.Ready)visit.ActivateMenu(now);else visit.PurchasePaint();return;}
-                if(visit.State==ServiceSessionState.Ready) {
-                    if((buttons&MenuButtons.Up)!=0)visit.MoveMenu(-1);
-                    else if((buttons&MenuButtons.Down)!=0)visit.MoveMenu(1);
+            if(buttons==MenuButtons.None)return;
+            // B wins over A to prevent a simultaneous cancel/confirm from buying anything.
+            if((buttons&MenuButtons.Back)!=0) {
+                visit.Back();
+                MenuSound.Play(settings,MenuSound.Back);
+                return;
+            }
+            var before=visit.State;
+            if((buttons&MenuButtons.Accept)!=0) {
+                if(before==ServiceSessionState.Ready) {
+                    visit.ActivateMenu(now);
+                    if(visit.MenuIndex==3) {
+                        MenuSound.Play(settings,MenuSound.Back);
+                        return;
+                    }
                 } else {
-                    if((buttons&MenuButtons.Up)!=0)visit.Paint.MoveChannel(-1);
-                    else if((buttons&MenuButtons.Down)!=0)visit.Paint.MoveChannel(1);
-                    else if((buttons&(MenuButtons.Left|MenuButtons.Right))==MenuButtons.Left)visit.Paint.Move(-1);
-                    else if((buttons&(MenuButtons.Left|MenuButtons.Right))==MenuButtons.Right)visit.Paint.Move(1);
+                    visit.PurchasePaint();
+                    if(visit.State==ServiceSessionState.PaintProcessing)mist.Stop(log.Write);
                 }
+                if(visit.State!=ServiceSessionState.RepairProcessing && visit.State!=ServiceSessionState.PaintProcessing)
+                    MenuSound.Play(settings,visit.State!=before?MenuSound.Select:MenuSound.Error);
+                return;
+            }
+            if(before==ServiceSessionState.Ready) {
+                int previous=visit.MenuIndex;
+                if((buttons&MenuButtons.Up)!=0)visit.MoveMenu(-1);
+                else if((buttons&MenuButtons.Down)!=0)visit.MoveMenu(1);
+                if(visit.MenuIndex!=previous)MenuSound.Play(settings,MenuSound.Move);
+                return;
+            }
+
+            var paint=visit.Paint;
+            int previousChannel=paint.Channel;
+            int previousPreset=paint.Index;
+            int previousColor=paint.IsCustom?paint.Selected.Colors[previousChannel]:0;
+            if((buttons&MenuButtons.Up)!=0)paint.MoveChannel(-1);
+            else if((buttons&MenuButtons.Down)!=0)paint.MoveChannel(1);
+            else if((buttons&(MenuButtons.Left|MenuButtons.Right))==MenuButtons.Left)paint.Move(-1);
+            else if((buttons&(MenuButtons.Left|MenuButtons.Right))==MenuButtons.Right)paint.Move(1);
+            if(paint.Channel!=previousChannel || paint.Index!=previousPreset || (paint.IsCustom && paint.Selected.Colors[previousChannel]!=previousColor))
+                MenuSound.Play(settings,MenuSound.Move);
         }
     }
 }

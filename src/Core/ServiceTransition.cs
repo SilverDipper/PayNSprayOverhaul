@@ -26,6 +26,7 @@ namespace PayNSprayOverhaul {
         private bool soundAtStart;
         public bool Active {get;private set;}
         public bool Failed {get;private set;}
+        public bool FadingIn {get{return Active && waitingIn;}}
         public ServiceTransition(IServiceEffects effects,IServiceActivitySignal signal=null){this.effects=effects;this.signal=signal;}
         private void Signal(Action<IServiceActivitySignal> action){if(signal==null)return;try{action(signal);}catch(Exception e){try{effects.Log("Mission signal unavailable: "+e.Message);}catch{}}}
         public bool Begin(DateTime now,Func<bool> action,bool startPaintSound=false) {

@@ -1,7 +1,7 @@
 Pay 'n' Spray Overhaul 1.4
 
 INSTALL / UPDATE
-Close the game. For a new installation, merge the ZIP's scripts folder into GTAIV beside GTAIV.exe. To update, replace scripts/PayNSprayOverhaul.net.dll and keep your existing PayNSprayOverhaul.ini. No new settings were added in 1.4.
+Close the game. For a new installation, merge the ZIP's scripts folder into GTAIV beside GTAIV.exe. To update, replace scripts/PayNSprayOverhaul.net.dll and keep your existing PayNSprayOverhaul.ini. Menu sounds and paint mist default to on, even with an older INI. To disable either, set EnableUISounds=false or EnableResprayParticles=false under [Presentation].
 Keep only one copy of this mod across scripts and plugins. Remove any older copy of PayNSprayOverhaul.net.dll or GarageProbe.net.dll. Leave unrelated mods alone.
 
 REQUIREMENTS

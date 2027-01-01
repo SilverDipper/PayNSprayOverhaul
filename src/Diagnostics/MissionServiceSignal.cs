@@ -8,6 +8,7 @@ namespace PayNSprayOverhaul {
         private static MissionServiceSignal instance;
         private readonly Action<string> log;
         private ExecutableStructure image;
+        internal static ExecutableStructure LoadedImage {get{return instance==null?null:instance.image;}}
         private MissionSignalStructure structure;
         private NativeSignalPatch patch;
         private uint loadBase,moduleSize;

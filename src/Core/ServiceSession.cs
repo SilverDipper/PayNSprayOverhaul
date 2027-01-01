@@ -21,6 +21,12 @@ namespace PayNSprayOverhaul {
         private readonly RepairService repair;
         private readonly ServiceTransition transition;
         private ServiceSessionState afterTransition;
+        public bool ServiceInterrupted {get{return transition!=null && transition.Failed;}}
+        public bool PaintFadingIn {get{return State==ServiceSessionState.PaintProcessing && transition!=null && transition.FadingIn && Paint!=null && Paint.LastPurchaseSucceeded;}}
+        public bool PaintRevealed(ServiceSessionState before){
+            return before==ServiceSessionState.PaintProcessing && State==ServiceSessionState.PaintSelection
+                && !ServiceInterrupted && Paint!=null && Paint.LastPurchaseSucceeded;
+        }
         public string Message {get;private set;}
         private void Notify(string message){Message=message;backend.Report(message);}
         public readonly ResprayService Paint;
@@ -78,7 +84,7 @@ namespace PayNSprayOverhaul {
             if(State!=ServiceSessionState.PaintSelection || Paint==null)return;
             if(!Paint.CanConfirm()){Notify(Paint.Status);return;}
             if(transition==null){Notify(Paint.Purchase());return;}
-            if(!transition.Begin(DateTime.UtcNow,()=>{string result=Paint.Purchase();Notify(result);return result.StartsWith("Purchased");},true)){Notify("Service is unavailable right now.");return;}
+            if(!transition.Begin(DateTime.UtcNow,()=>{string result=Paint.Purchase();Notify(result);return Paint.LastPurchaseSucceeded;},true)){Notify("Service is unavailable right now.");return;}
             afterTransition=ServiceSessionState.PaintSelection;Set(ServiceSessionState.PaintProcessing);Message="Applying new paint...";
         }
         public void Abort() {

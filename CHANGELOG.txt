@@ -1,10 +1,20 @@
 Version 1.4
 
-- Updated the Pay 'n' Spray menus to match Brucie Autos, with GTA IV's native HUD font, dark panels, and a gold highlight for the selected option.
-- Moved the menus higher on the screen. The service, factory paint, and custom respray menus now stay in the same upper-left position as you switch between them.
+- Redesigned the menus to match Brucie Autos, with GTA IV's native HUD font, dark panels, and a gold highlight for the selected option.
+- Moved all three menus higher on the screen so they stay in the same position as you switch between services, factory paint, and custom paint.
 - Aligned prices on the right and placed each custom paint swatch next to its color name.
+- Added sound effects for navigating menus, confirming a selection, going back, and failed actions.
+- Restored the original Pay 'n' Spray paint mist for both factory and custom resprays. As the screen fades back in, mist matching your vehicle's new primary color appears around the car.
+- Fixed a brief camera flicker when driving out of the shop.
 
-Controls and prices are unchanged. To update, replace PayNSprayOverhaul.net.dll and keep your existing INI file.
+Updating from an earlier version
+Replace scripts/PayNSprayOverhaul.net.dll and keep your existing INI. Controls and prices are unchanged.
+
+Menu sounds and paint mist are enabled by default. To turn either effect off, add the corresponding line under [Presentation] in PayNSprayOverhaul.ini and restart the game.
+
+EnableUISounds=false
+EnableResprayParticles=false
+
 
 Version 1.3.3
 

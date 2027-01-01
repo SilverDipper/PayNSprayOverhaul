@@ -12,6 +12,8 @@ namespace PayNSprayOverhaul {
         public bool EnableAdditionalGarages;
         public bool ShowDebugMessages;
         public bool ShowControlHints=false;
+        public bool EnableUISounds=true;
+        public bool EnableResprayParticles=true;
         public bool EnableFadeIn=true;
         public bool EnableRespraySound=true;
         public int ServiceFadeMilliseconds=250;
@@ -38,6 +40,8 @@ namespace PayNSprayOverhaul {
                 if (pair.Length != 2) continue;
                 bool flag; int number; float amount;
                 if(pair[0].Trim().Equals("ShowControlHints",StringComparison.OrdinalIgnoreCase) && bool.TryParse(pair[1].Trim(),out flag))s.ShowControlHints=flag;
+                if(pair[0].Trim().Equals("EnableResprayParticles",StringComparison.OrdinalIgnoreCase) && bool.TryParse(pair[1].Trim(),out flag))s.EnableResprayParticles=flag;
+                if(pair[0].Trim().Equals("EnableUISounds",StringComparison.OrdinalIgnoreCase) && bool.TryParse(pair[1].Trim(),out flag))s.EnableUISounds=flag;
                 if(pair[0].Trim().Equals("EnableShopWorkLights",StringComparison.OrdinalIgnoreCase) && bool.TryParse(pair[1].Trim(),out flag))s.EnableShopWorkLights=flag;
                 if(pair[0].Trim().Equals("ShopWorkLightIntensity",StringComparison.OrdinalIgnoreCase) && Single.TryParse(pair[1].Trim(),NumberStyles.Float,CultureInfo.InvariantCulture,out amount) && !Single.IsNaN(amount) && !Single.IsInfinity(amount) && amount>=0 && amount<=20)s.ShopWorkLightIntensity=amount;
                 if(pair[0].Trim().Equals("ShopWorkLightRange",StringComparison.OrdinalIgnoreCase) && Single.TryParse(pair[1].Trim(),NumberStyles.Float,CultureInfo.InvariantCulture,out amount) && !Single.IsNaN(amount) && !Single.IsInfinity(amount) && amount>=1 && amount<=12)s.ShopWorkLightRange=amount;

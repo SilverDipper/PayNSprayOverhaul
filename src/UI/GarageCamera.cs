@@ -14,7 +14,7 @@ namespace PayNSprayOverhaul {
         private readonly GarageSite site;
         private readonly Vector3 entryOutside;
         private int handle;
-        private bool journalOwned;
+        private bool journalOwned,exitShot,restorePending;
         public bool Owned {get{return handle!=0 || journalOwned;}}
         public GarageCamera(Vehicle car,string folder,Action<string> log,GarageSite site,Vector3 entryOutside){this.car=car;path=Path.Combine(folder,"PayNSpray.service-camera");this.log=log;this.site=site;this.entryOutside=entryOutside;}
         private static string Token(){using(var p=Process.GetCurrentProcess())return p.Id+":"+p.StartTime.ToUniversalTime().Ticks;}
@@ -48,6 +48,7 @@ namespace PayNSprayOverhaul {
         }
         public void Start() {
             if(Owned)return;
+            exitShot=false;restorePending=false;
             if(File.Exists(path))throw new InvalidOperationException("Camera cleanup pending");
             Vector3 proposed=car.GetOffsetPosition(new Vector3(-3.4f,4.5f,2.0f));
             Vector3 target=car.GetOffsetPosition(new Vector3(0f,0f,0.55f));
@@ -81,11 +82,31 @@ namespace PayNSprayOverhaul {
         public void Stop() {
             if(!Owned)return;
             if(handle!=0){Release(handle);handle=0;}
-            Function.Call("SET_GARAGE_LEAVE_CAMERA_ALONE",site.Id,GarageSaveGuard.OriginalCamera(site.Id));
+            // The garage can still take the view for several frames after the
+            // vehicle leaves its service volume. Release our shot now, but
+            // keep that second camera out of the driving view at the door.
+            restorePending=exitShot;
+            if(!restorePending)RestoreGarageCamera();
             if(File.Exists(path))File.Delete(path);
             journalOwned=false;
-            log("CAMERA released; gameplay camera restored");
+            log("CAMERA released; garage camera restore pending="+restorePending);
         }
+        private void RestoreGarageCamera(){
+            Function.Call("SET_GARAGE_LEAVE_CAMERA_ALONE",site.Id,GarageSaveGuard.OriginalCamera(site.Id));
+            restorePending=false;
+        }
+        public void UpdateExit(Vector3 position,Func<bool> stillOwned){
+            if(!restorePending || Owned)return;
+            // Retain suppression if the driver stops or reverses at the threshold.
+            const float clearance=7f;
+            var b=site.Bounds;
+            if(!(position.X<b.MinX-clearance || position.X>b.MaxX+clearance ||
+                 position.Y<b.MinY-clearance || position.Y>b.MaxY+clearance))return;
+            if(!stillOwned()){restorePending=false;return;}
+            RestoreGarageCamera();
+            log("CAMERA garage camera restored clear of doorway; site="+site.Id+"; position="+position);
+        }
+        public bool RestorePending {get{return restorePending;}}
         public void ShowExit() {
             if(handle==0 || !Function.Call<bool>("DOES_CAM_EXIST",handle))throw new InvalidOperationException("Owned exit camera missing");
             // Reframe the existing camera, so the driving camera never flashes between shots.
@@ -95,6 +116,7 @@ namespace PayNSprayOverhaul {
             Function.Call("SET_CAM_POS",handle,position[0],position[1],position[2]);
             Function.Call("POINT_CAM_AT_COORD",handle,target[0],target[1],target[2]);
             Function.Call("SET_CAM_FOV",handle,65f);
+            exitShot=true;
             log("CAMERA exterior exit active; site="+site.Id+"; handle="+handle+"; position="+String.Join(",",position)+"; target="+String.Join(",",target)+"; FOV=65");
         }
     }
